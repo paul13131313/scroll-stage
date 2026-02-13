@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCROLL STAGE — Scroll-Driven Animation Showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#000;color:#fff;font-family:'Space Mono',monospace;overflow-x:hidden}
+
+/* ============================================================
+   GLOBAL PROGRESS BAR
+   ============================================================ */
+.global-progress{
+  position:fixed;top:0;left:0;width:100%;height:2px;z-index:100;
+  background:rgba(255,255,255,.8);transform-origin:left;transform:scaleX(0);
+}
+@supports(animation-timeline:scroll()){
+  .global-progress{
+    animation:progress-grow linear both;
+    animation-timeline:scroll();
+  }
+}
+@keyframes progress-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ============================================================
+   NAV DOTS
+   ============================================================ */
+.nav-dots{
+  position:fixed;right:clamp(12px,2vw,24px);top:50%;transform:translateY(-50%);
+  z-index:90;display:flex;flex-direction:column;gap:12px;
+}
+.nav-dot{
+  width:10px;height:10px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.3);background:transparent;
+  cursor:pointer;transition:all .3s ease;padding:0;
+}
+.nav-dot.active{background:#fff;border-color:#fff;transform:scale(1.3)}
+
+/* ============================================================
+   SECTIONS BASE
+   ============================================================ */
+section{min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+/* ============================================================
+   S1: HERO — Text Assembly
+   ============================================================ */
+#hero{background:#000;flex-direction:column;gap:16px}
+.hero-title{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(2.5rem,10vw,6rem);letter-spacing:.08em;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:0;
+}
+.hero-char{
+  display:inline-block;opacity:0;
+  transition:all 1s cubic-bezier(.16,1,.3,1);
+}
+.hero-char.assembled{
+  opacity:1!important;
+  transform:translate(0,0) rotate(0deg) scale(1)!important;
+  filter:blur(0)!important;
+}
+@supports(animation-timeline:view()){
+  .hero-char{
+    animation:assemble linear both;
+    animation-timeline:view();
+    animation-range:entry 0% cover 40%;
+    opacity:0;
+    transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.5);
+    filter:blur(10px);
+    transition:none;
+  }
+  @keyframes assemble{
+    from{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.5);filter:blur(10px)}
+    to{opacity:1;transform:translate(0,0) rotate(0deg) scale(1);filter:blur(0)}
+  }
+  .hero-char.assembled{animation:assemble linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+}
+.hero-sub{
+  font-size:clamp(.55rem,1.5vw,.8rem);color:rgba(255,255,255,.4);
+  letter-spacing:.15em;text-transform:uppercase;text-align:center;
+}
+.hero-sub span{
+  display:inline-block;opacity:0;transform:translateY(20px);
+  transition:opacity .5s ease,transform .5s ease;
+}
+.hero-sub span.show{opacity:1;transform:translateY(0)}
+.scroll-hint{
+  position:absolute;bottom:clamp(20px,4vw,40px);left:50%;transform:translateX(-50%);
+  font-size:.6rem;color:rgba(255,255,255,.2);letter-spacing:.15em;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.scroll-arrow{animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+/* ============================================================
+   S2: PARALLAX
+   ============================================================ */
+#parallax{background:#0a0a1a;height:100vh}
+.parallax-container{position:relative;width:100%;height:100%;overflow:hidden}
+.parallax-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.layer-back .circle{
+  position:absolute;border-radius:50%;
+}
+.circle-1{width:clamp(200px,40vw,500px);height:clamp(200px,40vw,500px);background:rgba(100,50,255,.15);top:10%;left:5%}
+.circle-2{width:clamp(150px,30vw,400px);height:clamp(150px,30vw,400px);background:rgba(255,50,100,.1);bottom:15%;right:10%}
+.circle-3{width:clamp(180px,35vw,450px);height:clamp(180px,35vw,450px);background:rgba(50,200,255,.12);top:40%;left:50%}
+.layer-mid{
+  font-family:'Syne',sans-serif;font-weight:800;
+  flex-direction:column;gap:0;
+}
+.layer-mid .parallax-text{
+  font-size:clamp(3rem,12vw,8rem);color:rgba(255,255,255,.8);
+  letter-spacing:.1em;line-height:.9;
+}
+.layer-front .particle{
+  position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.3);
+}
+
+/* Fallback parallax with scroll event (JS applies transforms) */
+
+/* ============================================================
+   S3: REVEAL — Card Reveal
+   ============================================================ */
+#reveal{background:#050510;min-height:100vh;padding:clamp(40px,8vw,80px) clamp(16px,4vw,40px)}
+#reveal .section-title{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(1.2rem,3vw,1.8rem);letter-spacing:.1em;
+  text-align:center;margin-bottom:clamp(24px,5vw,48px);color:rgba(255,255,255,.7);
+}
+.card-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:clamp(12px,2vw,20px);max-width:700px;margin:0 auto;
+}
+.reveal-card{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:clamp(16px,3vw,24px);
+  opacity:0;transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1);
+  position:relative;overflow:hidden;
+}
+.reveal-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:4px;
+  background:var(--accent);border-radius:16px 16px 0 0;
+}
+.reveal-card[data-dir="left"]{transform:translateX(-80px)}
+.reveal-card[data-dir="right"]{transform:translateX(80px)}
+.reveal-card[data-dir="up"]{transform:translateY(80px)}
+.reveal-card.revealed{opacity:1;transform:translate(0,0)}
+.card-name{font-family:'Syne',sans-serif;font-weight:700;font-size:clamp(.8rem,2vw,1rem);margin-bottom:6px}
+.card-tag{
+  display:inline-block;font-size:clamp(.45rem,1vw,.55rem);
+  padding:2px 8px;border-radius:20px;
+  background:rgba(255,255,255,.06);color:rgba(255,255,255,.4);
+  margin-bottom:8px;letter-spacing:.04em;
+}
+.card-desc{font-size:clamp(.6rem,1.3vw,.72rem);color:rgba(255,255,255,.4);line-height:1.6}
+
+/* ============================================================
+   S4: PROGRESS
+   ============================================================ */
+#progress-section{background:#080812;min-height:100vh;padding:clamp(40px,8vw,80px) clamp(16px,4vw,40px)}
+#progress-section .section-title{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(1.2rem,3vw,1.8rem);letter-spacing:.1em;
+  text-align:center;margin-bottom:clamp(32px,6vw,56px);color:rgba(255,255,255,.7);
+}
+.progress-list{max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:clamp(20px,4vw,32px)}
+.progress-item{}
+.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.progress-label{font-size:clamp(.6rem,1.3vw,.75rem);color:rgba(255,255,255,.6)}
+.progress-count{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:clamp(.8rem,2vw,1rem);color:rgba(255,255,255,.8);
+}
+.progress-track{
+  width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;
+}
+.progress-fill{
+  height:100%;border-radius:4px;width:0%;transition:width 1.2s cubic-bezier(.16,1,.3,1);
+}
+@supports(animation-timeline:view()){
+  .progress-fill{
+    animation:fill-bar linear both;
+    animation-timeline:view();
+    animation-range:entry 30% cover 80%;
+    width:0%;transition:none;
+  }
+  @keyframes fill-bar{from{width:0%}to{width:100%}}
+}
+
+/* ============================================================
+   S5: HORIZONTAL
+   ============================================================ */
+.horizontal-wrapper{height:300vh;position:relative;background:#0a0a0f}
+.horizontal-track{
+  position:sticky;top:0;height:100vh;display:flex;
+  width:500vw; /* 5 panels */
+}
+@supports(animation-timeline:view()){
+  .horizontal-track{
+    animation:scroll-horizontal linear both;
+    animation-timeline:view();
+    animation-range:contain 0% contain 100%;
+  }
+  @keyframes scroll-horizontal{from{transform:translateX(0)}to{transform:translateX(calc(-400vw))}}
+}
+.h-panel{
+  width:100vw;height:100vh;flex-shrink:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:clamp(20px,4vw,40px);
+}
+.h-panel .h-num{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(4rem,15vw,10rem);color:rgba(255,255,255,.06);
+  line-height:1;
+}
+.h-panel .h-title{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:clamp(1.2rem,4vw,2rem);letter-spacing:.1em;
+  margin-top:-1em;
+}
+.h-panel .h-desc{
+  font-size:clamp(.55rem,1.3vw,.75rem);color:rgba(255,255,255,.35);
+  margin-top:12px;max-width:400px;text-align:center;line-height:1.7;letter-spacing:.04em;
+}
+.h-panel:nth-child(1){background:linear-gradient(135deg,#1a0533,#0d1b2a)}
+.h-panel:nth-child(2){background:linear-gradient(135deg,#0d1b2a,#1b2d1a)}
+.h-panel:nth-child(3){background:linear-gradient(135deg,#1b2d1a,#2d1a0d)}
+.h-panel:nth-child(4){background:linear-gradient(135deg,#2d1a0d,#1a0d2d)}
+.h-panel:nth-child(5){background:linear-gradient(135deg,#1a0d2d,#0a0a0a)}
+
+/* ============================================================
+   S6: FINALE
+   ============================================================ */
+#finale{background:#000;flex-direction:column;min-height:100vh}
+.finale-text{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(2.5rem,10vw,4rem);letter-spacing:.15em;
+  opacity:1;
+}
+@supports(animation-timeline:view()){
+  .finale-text{
+    animation:scale-up linear both;
+    animation-timeline:view();
+    animation-range:entry 0% cover 80%;
+  }
+  @keyframes scale-up{
+    0%{transform:scale(1);opacity:1}
+    70%{transform:scale(15);opacity:1}
+    100%{transform:scale(20);opacity:0}
+  }
+}
+.finale-credit{
+  position:absolute;bottom:clamp(16px,3vw,32px);
+  font-size:clamp(.45rem,1vw,.6rem);color:rgba(255,255,255,.15);
+  letter-spacing:.1em;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:600px){
+  .card-grid{grid-template-columns:1fr}
+  .nav-dots{right:8px;gap:10px}
+  .nav-dot{width:8px;height:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- Global Progress Bar -->
+<div class="global-progress" id="global-progress"></div>
+
+<!-- Nav Dots -->
+<nav class="nav-dots" id="nav-dots"></nav>
+
+<!-- S1: HERO -->
+<section id="hero">
+  <div class="hero-title" id="hero-title"></div>
+  <div class="hero-sub" id="hero-sub"></div>
+  <div class="scroll-hint">
+    <span>SCROLL</span>
+    <span class="scroll-arrow">↓</span>
+  </div>
+</section>
+
+<!-- S2: PARALLAX -->
+<section id="parallax">
+  <div class="parallax-container">
+    <div class="parallax-layer layer-back" data-speed="0.3">
+      <div class="circle circle-1"></div>
+      <div class="circle circle-2"></div>
+      <div class="circle circle-3"></div>
+    </div>
+    <div class="parallax-layer layer-mid" data-speed="0.6">
+      <div class="parallax-text">DEPTH</div>
+      <div class="parallax-text">PERCEPTION</div>
+    </div>
+    <div class="parallax-layer layer-front" data-speed="1.0" id="particle-layer"></div>
+  </div>
+</section>
+
+<!-- S3: REVEAL -->
+<section id="reveal">
+  <div style="width:100%">
+    <div class="section-title">REVEAL</div>
+    <div class="card-grid" id="card-grid"></div>
+  </div>
+</section>
+
+<!-- S4: PROGRESS -->
+<section id="progress-section">
+  <div style="width:100%">
+    <div class="section-title">PROGRESS</div>
+    <div class="progress-list" id="progress-list"></div>
+  </div>
+</section>
+
+<!-- S5: HORIZONTAL -->
+<div class="horizontal-wrapper" id="horizontal-wrapper">
+  <div class="horizontal-track" id="horizontal-track">
+    <div class="h-panel"><div class="h-num">01</div><div class="h-title">OBSERVE</div><div class="h-desc">Intersection Observer APIで要素のビューポート進入を検知</div></div>
+    <div class="h-panel"><div class="h-num">02</div><div class="h-title">ANIMATE</div><div class="h-desc">CSS @keyframesで流れるようなアニメーションを定義</div></div>
+    <div class="h-panel"><div class="h-num">03</div><div class="h-title">TIMELINE</div><div class="h-desc">CSS Scroll Timelineでスクロールとアニメーションを同期</div></div>
+    <div class="h-panel"><div class="h-num">04</div><div class="h-title">TRANSFORM</div><div class="h-desc">CSS Transformで要素を自在に変形・移動・回転</div></div>
+    <div class="h-panel"><div class="h-num">05</div><div class="h-title">COMPOSE</div><div class="h-desc">全技法を組み合わせてインタラクティブな体験を構築</div></div>
+  </div>
+</div>
+
+<!-- S6: FINALE -->
+<section id="finale">
+  <div class="finale-text">FIN</div>
+  <div class="finale-credit">SCROLL STAGE — Intersection Observer + CSS Scroll-Driven Animations</div>
+</section>
+
+<script>
+"use strict";
+
+/* ============================================================
+   FEATURE DETECTION
+   ============================================================ */
+const supportsScrollTimeline = CSS.supports && CSS.supports('animation-timeline','scroll()');
+
+/* ============================================================
+   S1: HERO — Text Assembly
+   ============================================================ */
+const heroTitle = document.getElementById('hero-title');
+const heroSub = document.getElementById('hero-sub');
+const titleText = 'SCROLL STAGE';
+const subText = 'Scroll-Driven Animation Showcase';
+
+// Build hero chars
+titleText.split('').forEach((ch, i) => {
+  const span = document.createElement('span');
+  span.className = 'hero-char';
+  span.textContent = ch === ' ' ? '\u00A0' : ch;
+  const tx = (Math.random() - 0.5) * 400;
+  const ty = (Math.random() - 0.5) * 600;
+  const rot = (Math.random() - 0.5) * 360;
+  span.style.setProperty('--tx', tx + 'px');
+  span.style.setProperty('--ty', ty + 'px');
+  span.style.setProperty('--rot', rot + 'deg');
+  if (!supportsScrollTimeline) {
+    span.style.transform = `translate(${tx}px,${ty}px) rotate(${rot}deg) scale(0.5)`;
+    span.style.filter = 'blur(10px)';
+    span.style.opacity = '0';
+  }
+  heroTitle.appendChild(span);
+});
+
+// Build sub text
+subText.split('').forEach((ch, i) => {
+  const span = document.createElement('span');
+  span.textContent = ch === ' ' ? '\u00A0' : ch;
+  span.style.transitionDelay = (i * 0.02) + 's';
+  heroSub.appendChild(span);
+});
+
+// Fallback: Hero assembly via IntersectionObserver
+if (!supportsScrollTimeline) {
+  const heroObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        document.querySelectorAll('.hero-char').forEach(c => c.classList.add('assembled'));
+      }
+    });
+  }, { threshold: 0.3 });
+  heroObs.observe(document.getElementById('hero'));
+}
+
+// Sub text appear on load
+setTimeout(() => {
+  heroSub.querySelectorAll('span').forEach(s => s.classList.add('show'));
+}, 500);
+
+/* ============================================================
+   S2: PARALLAX — Particles + Fallback
+   ============================================================ */
+const particleLayer = document.getElementById('particle-layer');
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.style.left = Math.random() * 100 + '%';
+  p.style.top = Math.random() * 100 + '%';
+  p.style.width = (2 + Math.random() * 4) + 'px';
+  p.style.height = p.style.width;
+  particleLayer.appendChild(p);
+}
+
+// Parallax fallback
+if (!supportsScrollTimeline) {
+  const layers = document.querySelectorAll('.parallax-layer');
+  const parallaxSection = document.getElementById('parallax');
+
+  function updateParallax() {
+    const rect = parallaxSection.getBoundingClientRect();
+    const progress = -rect.top / window.innerHeight;
+
+    layers.forEach(layer => {
+      const speed = parseFloat(layer.dataset.speed) || 0.5;
+      const y = progress * speed * 200 - speed * 100;
+      layer.style.transform = `translateY(${y}px)`;
+    });
+  }
+
+  window.addEventListener('scroll', () => requestAnimationFrame(updateParallax), { passive: true });
+}
+
+/* ============================================================
+   S3: REVEAL — Card Reveal (Intersection Observer)
+   ============================================================ */
+const cardData = [
+  { name:'FLUID NOISE', tag:'WebGL2 / GLSL', desc:'Audio Reactive流体シミュレーション', dir:'left', accent:'#61dafb' },
+  { name:'AIR SYNTH', tag:'TensorFlow.js', desc:'手で空中演奏するAIシンセサイザー', dir:'right', accent:'#ff6b9d' },
+  { name:'SYNC PAD', tag:'WebRTC', desc:'P2Pリアルタイム共演ドラムマシン', dir:'left', accent:'#33ccff' },
+  { name:'SKILL GALAXY', tag:'D3.js', desc:'技術スキルマップをネットワーク可視化', dir:'right', accent:'#b794f4' },
+  { name:'FRACTAL DIVE', tag:'Web Workers', desc:'並列計算マンデルブロ集合エクスプローラー', dir:'left', accent:'#f6ad55' },
+  { name:'VOICE MEMO', tag:'Web Speech API', desc:'リアルタイム音声文字起こしメモ', dir:'right', accent:'#68d391' },
+];
+
+const cardGrid = document.getElementById('card-grid');
+cardData.forEach((c, i) => {
+  const card = document.createElement('div');
+  card.className = 'reveal-card';
+  card.dataset.dir = c.dir;
+  card.style.setProperty('--accent', c.accent);
+  card.style.transitionDelay = (i * 0.1) + 's';
+  card.innerHTML = `<div class="card-name">${c.name}</div><span class="card-tag">${c.tag}</span><div class="card-desc">${c.desc}</div>`;
+  cardGrid.appendChild(card);
+});
+
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('revealed');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.2, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('.reveal-card').forEach(card => revealObs.observe(card));
+
+/* ============================================================
+   S4: PROGRESS — Bars + Counters
+   ============================================================ */
+const progressData = [
+  { label:'Frontend Skills', value:10, max:10, color:'#61dafb' },
+  { label:'Backend Skills', value:4, max:4, color:'#68d391' },
+  { label:'APIs', value:2, max:2, color:'#f6ad55' },
+  { label:'Projects', value:13, max:13, color:'#b794f4' },
+];
+
+const progressList = document.getElementById('progress-list');
+progressData.forEach(p => {
+  const item = document.createElement('div');
+  item.className = 'progress-item';
+  item.innerHTML = `
+    <div class="progress-header">
+      <span class="progress-label">${p.label}</span>
+      <span class="progress-count"><span class="count-num" data-target="${p.value}">0</span>/${p.max}</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="background:${p.color}" data-width="100%"></div>
+    </div>`;
+  progressList.appendChild(item);
+});
+
+// Progress fallback + counter
+const progressObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      // Animate fills (fallback)
+      if (!supportsScrollTimeline) {
+        e.target.querySelectorAll('.progress-fill').forEach(fill => {
+          fill.style.width = fill.dataset.width;
+        });
+      }
+      // Counter animation
+      e.target.querySelectorAll('.count-num').forEach(num => {
+        const target = parseInt(num.dataset.target);
+        let current = 0;
+        const step = Math.max(1, Math.floor(target / 20));
+        const interval = setInterval(() => {
+          current += step;
+          if (current >= target) { current = target; clearInterval(interval); }
+          num.textContent = current;
+        }, 50);
+      });
+      progressObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+
+progressObs.observe(document.getElementById('progress-section'));
+
+/* ============================================================
+   S5: HORIZONTAL — Fallback
+   ============================================================ */
+if (!supportsScrollTimeline) {
+  const wrapper = document.getElementById('horizontal-wrapper');
+  const track = document.getElementById('horizontal-track');
+
+  function updateHorizontal() {
+    const rect = wrapper.getBoundingClientRect();
+    const wrapH = wrapper.offsetHeight - window.innerHeight;
+    if (wrapH <= 0) return;
+    const progress = Math.max(0, Math.min(1, -rect.top / wrapH));
+    const maxShift = track.scrollWidth - window.innerWidth;
+    track.style.transform = `translateX(${-progress * maxShift}px)`;
+  }
+
+  window.addEventListener('scroll', () => requestAnimationFrame(updateHorizontal), { passive: true });
+}
+
+/* ============================================================
+   S6: FINALE — Fallback
+   ============================================================ */
+if (!supportsScrollTimeline) {
+  const finaleText = document.querySelector('.finale-text');
+  const finaleSection = document.getElementById('finale');
+
+  function updateFinale() {
+    const rect = finaleSection.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, 1 - rect.top / window.innerHeight));
+    const s = 1 + progress * 19;
+    const o = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
+    finaleText.style.transform = `scale(${s})`;
+    finaleText.style.opacity = Math.max(0, o);
+  }
+
+  window.addEventListener('scroll', () => requestAnimationFrame(updateFinale), { passive: true });
+}
+
+/* ============================================================
+   GLOBAL PROGRESS BAR — Fallback
+   ============================================================ */
+if (!supportsScrollTimeline) {
+  const globalBar = document.getElementById('global-progress');
+  function updateGlobalProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+    globalBar.style.transform = `scaleX(${progress})`;
+  }
+  window.addEventListener('scroll', () => requestAnimationFrame(updateGlobalProgress), { passive: true });
+}
+
+/* ============================================================
+   NAV DOTS
+   ============================================================ */
+const sections = ['hero','parallax','reveal','progress-section','horizontal-wrapper','finale'];
+const navDots = document.getElementById('nav-dots');
+
+sections.forEach((id, i) => {
+  const dot = document.createElement('button');
+  dot.className = 'nav-dot';
+  dot.addEventListener('click', () => {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  });
+  navDots.appendChild(dot);
+});
+
+const dotEls = navDots.querySelectorAll('.nav-dot');
+
+const sectionObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const idx = sections.indexOf(e.target.id);
+      if (idx >= 0) {
+        dotEls.forEach((d, i) => d.classList.toggle('active', i === idx));
+      }
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) sectionObs.observe(el);
+});
+
+// Set first dot active
+if (dotEls[0]) dotEls[0].classList.add('active');
+
+</script>
+</body>
+</html>
